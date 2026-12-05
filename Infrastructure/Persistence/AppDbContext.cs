@@ -10,47 +10,52 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<Incidencia> Incidencias => Set<Incidencia>();
-    public DbSet<Departamento> Departamentos => Set<Departamento>();
+    public DbSet<CategoriaIncidencia> Categorias => Set<CategoriaIncidencia>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Departamento>(e =>
+        modelBuilder.Entity<CategoriaIncidencia>(e =>
         {
-            e.HasKey(d => d.Id);
-            e.Property(d => d.Nombre).IsRequired().HasMaxLength(100);
+            e.ToTable("CategoriasIncidencia");
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Nombre).IsRequired().HasMaxLength(60);
+            e.HasIndex(c => c.Nombre).IsUnique();
         });
 
         modelBuilder.Entity<Incidencia>(e =>
         {
+            e.ToTable("Incidencias", t =>
+                t.HasCheckConstraint("CK_Incidencias_Descripcion_Min10", "LEN([Descripcion]) >= 10"));
             e.HasKey(i => i.Id);
-            e.Property(i => i.Titulo).IsRequired().HasMaxLength(150);
+            e.Property(i => i.Titulo).IsRequired().HasMaxLength(100);
             e.Property(i => i.Descripcion).IsRequired().HasMaxLength(1000);
-            e.Property(i => i.Estado).IsRequired().HasMaxLength(30);
+            e.Property(i => i.Edificio).IsRequired().HasMaxLength(50);
+            e.Property(i => i.Aula).IsRequired().HasMaxLength(50);
+            e.Property(i => i.Prioridad).IsRequired().HasMaxLength(10);
+            e.Property(i => i.Estado).IsRequired().HasMaxLength(15);
+            e.Property(i => i.ReportadoPor).IsRequired().HasMaxLength(100);
+            e.Property(i => i.FotoRuta).HasMaxLength(300);
+            e.Property(i => i.VideoRuta).HasMaxLength(300);
 
-            e.HasOne(i => i.Departamento)
-             .WithMany(d => d.Incidencias)
-             .HasForeignKey(i => i.DepartamentoId);
+            e.HasOne(i => i.Categoria)
+             .WithMany(c => c.Incidencias)
+             .HasForeignKey(i => i.CategoriaId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            e.HasIndex(i => i.CategoriaId);
+            e.HasIndex(i => i.Estado);
+            e.HasIndex(i => i.Prioridad);
+            e.HasIndex(i => i.FechaReporte).IsDescending();
         });
 
-        modelBuilder.Entity<Departamento>().HasData(
-    new Departamento { Id = 1, Nombre = "Atlántida" },
-    new Departamento { Id = 2, Nombre = "Choluteca" },
-    new Departamento { Id = 3, Nombre = "Colón" },
-    new Departamento { Id = 4, Nombre = "Comayagua" },
-    new Departamento { Id = 5, Nombre = "Copán" },
-    new Departamento { Id = 6, Nombre = "Cortés" },
-    new Departamento { Id = 7, Nombre = "El Paraíso" },
-    new Departamento { Id = 8, Nombre = "Francisco Morazán" },
-    new Departamento { Id = 9, Nombre = "Gracias a Dios" },
-    new Departamento { Id = 10, Nombre = "Intibucá" },
-    new Departamento { Id = 11, Nombre = "Islas de la Bahía" },
-    new Departamento { Id = 12, Nombre = "La Paz" },
-    new Departamento { Id = 13, Nombre = "Lempira" },
-    new Departamento { Id = 14, Nombre = "Ocotepeque" },
-    new Departamento { Id = 15, Nombre = "Olancho" },
-    new Departamento { Id = 16, Nombre = "Santa Bárbara" },
-    new Departamento { Id = 17, Nombre = "Valle" },
-    new Departamento { Id = 18, Nombre = "Yoro" }
-);
+        modelBuilder.Entity<CategoriaIncidencia>().HasData(
+            new CategoriaIncidencia { Id = 1, Nombre = "Eléctrica" },
+            new CategoriaIncidencia { Id = 2, Nombre = "Aire acondicionado" },
+            new CategoriaIncidencia { Id = 3, Nombre = "Red e Internet" },
+            new CategoriaIncidencia { Id = 4, Nombre = "Equipo audiovisual" },
+            new CategoriaIncidencia { Id = 5, Nombre = "Mobiliario" },
+            new CategoriaIncidencia { Id = 6, Nombre = "Limpieza" },
+            new CategoriaIncidencia { Id = 7, Nombre = "Seguridad" }
+        );
     }
 }

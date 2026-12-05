@@ -40,7 +40,7 @@ builder.Services.AddSingleton<IArchivoStorage>(_ =>
     new ArchivoStorage(Path.Combine(builder.Environment.ContentRootPath, "uploads")));
 builder.Services.AddScoped<IncidenciaMultimediaService>();
 
-builder.Services.AddScoped<IDepartamentoRepository, DepartamentoRepository>();
+builder.Services.AddScoped<ICategoriaRepository, CategoriaRepository>();
 builder.Services.AddScoped<IIncidenciaRepository, IncidenciaRepository>();
 builder.Services.AddScoped<IIncidenciaService, IncidenciaService>();
 

@@ -8,7 +8,7 @@ namespace Application.Services;
 public interface IIncidenciaService
 {
     Task<ResultadoPaginado<IncidenciaDto>> ListarAsync(string? search, string? estado,
-        int? departamentoId, int page, int pageSize, CancellationToken ct = default);
+        string? prioridad, int? categoriaId, int page, int pageSize, CancellationToken ct = default);
     Task<IncidenciaDto> ObtenerAsync(int id, CancellationToken ct = default);
     Task<IncidenciaDto> CrearAsync(CrearIncidenciaDto dto, CancellationToken ct = default);
     Task ActualizarAsync(int id, ActualizarIncidenciaDto dto, CancellationToken ct = default);
@@ -18,9 +18,9 @@ public interface IIncidenciaService
 public class IncidenciaService(IIncidenciaRepository repo, IArchivoStorage storage) : IIncidenciaService
 {
     public async Task<ResultadoPaginado<IncidenciaDto>> ListarAsync(string? search, string? estado,
-        int? departamentoId, int page, int pageSize, CancellationToken ct = default)
+        string? prioridad, int? categoriaId, int page, int pageSize, CancellationToken ct = default)
     {
-        var (items, total) = await repo.ListarAsync(search, estado, departamentoId, page, pageSize, ct);
+        var (items, total) = await repo.ListarAsync(search, estado, prioridad, categoriaId, page, pageSize, ct);
         return new ResultadoPaginado<IncidenciaDto>(items.Select(ADto), total, page, pageSize);
     }
 
@@ -39,8 +39,12 @@ public class IncidenciaService(IIncidenciaRepository repo, IArchivoStorage stora
         {
             Titulo = dto.Titulo.Trim(),
             Descripcion = dto.Descripcion.Trim(),
-            DepartamentoId = dto.DepartamentoId,
-            Estado = "Abierta",
+            CategoriaId = dto.CategoriaId,
+            Edificio = dto.Edificio.Trim(),
+            Aula = dto.Aula.Trim(),
+            Prioridad = dto.Prioridad,
+            ReportadoPor = dto.ReportadoPor.Trim(),
+            Estado = "Abierta", // al crear siempre es Abierta
             FechaReporte = DateTime.UtcNow
         };
 
@@ -57,38 +61,49 @@ public class IncidenciaService(IIncidenciaRepository repo, IArchivoStorage stora
 
         incidencia.Titulo = dto.Titulo.Trim();
         incidencia.Descripcion = dto.Descripcion.Trim();
-        incidencia.DepartamentoId = dto.DepartamentoId;
+        incidencia.CategoriaId = dto.CategoriaId;
+        incidencia.Edificio = dto.Edificio.Trim();
+        incidencia.Aula = dto.Aula.Trim();
+        incidencia.Prioridad = dto.Prioridad;
+        incidencia.ReportadoPor = dto.ReportadoPor.Trim();
+
+        // FechaResolucion: se llena al pasar a Resuelta y se limpia si se vuelve a abrir.
+        if (dto.Estado == "Resuelta" && incidencia.Estado != "Resuelta")
+            incidencia.FechaResolucion = DateTime.UtcNow;
+        else if (dto.Estado != "Resuelta")
+            incidencia.FechaResolucion = null;
         incidencia.Estado = dto.Estado;
 
         await repo.ActualizarAsync(incidencia, ct);
     }
 
     public async Task EliminarAsync(int id, CancellationToken ct = default)
-{
-    var incidencia = await repo.ObtenerPorIdAsync(id, ct)
-        ?? throw new NotFoundException($"No existe una incidencia con id {id}.");
+    {
+        var incidencia = await repo.ObtenerPorIdAsync(id, ct)
+            ?? throw new NotFoundException($"No existe una incidencia con id {id}.");
 
-   
-    var imagenRuta = incidencia.ImagenRuta;
-    var videoRuta = incidencia.VideoRuta;
+        var fotoRuta = incidencia.FotoRuta;
+        var videoRuta = incidencia.VideoRuta;
 
-    await repo.EliminarAsync(incidencia, ct);
+        await repo.EliminarAsync(incidencia, ct);
 
-   
-    storage.Eliminar(imagenRuta);
-    storage.Eliminar(videoRuta);
-}
+        storage.Eliminar(fotoRuta);
+        storage.Eliminar(videoRuta);
+    }
 
     private async Task ValidarReglasAsync(CrearIncidenciaDto dto, int? excluirId, CancellationToken ct)
     {
-        if (!await repo.ExisteDepartamentoAsync(dto.DepartamentoId, ct))
-            throw new ValidacionException($"El departamento {dto.DepartamentoId} no existe.");
+        if (!await repo.ExisteCategoriaAsync(dto.CategoriaId, ct))
+            throw new ValidacionException($"La categoría {dto.CategoriaId} no existe.");
 
-        if (await repo.ExisteTituloAsync(dto.Titulo.Trim(), dto.DepartamentoId, excluirId, ct))
-            throw new ConflictException("Ya existe una incidencia con ese título en el departamento.");
+        if (await repo.ExisteDuplicadaAsync(dto.Titulo.Trim(), dto.CategoriaId,
+                dto.Edificio.Trim(), dto.Aula.Trim(), excluirId, ct))
+            throw new ConflictException(
+                "Ya existe una incidencia con ese título, categoría, edificio y aula.");
     }
 
     private static IncidenciaDto ADto(Incidencia i) => new(
-        i.Id, i.Titulo, i.Descripcion, i.Estado, i.FechaReporte,
-        i.DepartamentoId, i.Departamento?.Nombre);
+        i.Id, i.Titulo, i.Descripcion, i.CategoriaId, i.Categoria?.Nombre,
+        i.Edificio, i.Aula, i.Prioridad, i.Estado, i.ReportadoPor,
+        i.FechaReporte, i.FechaResolucion);
 }

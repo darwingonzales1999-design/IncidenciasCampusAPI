@@ -8,12 +8,12 @@ namespace Infrastructure.Repositories;
 public class IncidenciaRepository(AppDbContext context) : IIncidenciaRepository
 {
     public async Task<(IReadOnlyList<Incidencia> Items, int Total)> ListarAsync(
-        string? search, string? estado, int? departamentoId,
+        string? search, string? estado, string? prioridad, int? categoriaId,
         int page, int pageSize, CancellationToken cancellationToken = default)
     {
         var query = context.Incidencias
             .AsNoTracking()
-            .Include(i => i.Departamento)
+            .Include(i => i.Categoria)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -25,8 +25,11 @@ public class IncidenciaRepository(AppDbContext context) : IIncidenciaRepository
         if (!string.IsNullOrWhiteSpace(estado))
             query = query.Where(i => i.Estado == estado);
 
-        if (departamentoId.HasValue)
-            query = query.Where(i => i.DepartamentoId == departamentoId.Value);
+        if (!string.IsNullOrWhiteSpace(prioridad))
+            query = query.Where(i => i.Prioridad == prioridad);
+
+        if (categoriaId.HasValue)
+            query = query.Where(i => i.CategoriaId == categoriaId.Value);
 
         var total = await query.CountAsync(cancellationToken);
 
@@ -42,17 +45,19 @@ public class IncidenciaRepository(AppDbContext context) : IIncidenciaRepository
 
     public Task<Incidencia?> ObtenerPorIdAsync(int id, CancellationToken cancellationToken = default) =>
         context.Incidencias
-            .Include(i => i.Departamento)
+            .Include(i => i.Categoria)
             .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
 
-    public Task<bool> ExisteDepartamentoAsync(int departamentoId, CancellationToken cancellationToken = default) =>
-        context.Departamentos.AnyAsync(d => d.Id == departamentoId, cancellationToken);
+    public Task<bool> ExisteCategoriaAsync(int categoriaId, CancellationToken cancellationToken = default) =>
+        context.Categorias.AnyAsync(c => c.Id == categoriaId, cancellationToken);
 
-    public Task<bool> ExisteTituloAsync(string titulo, int departamentoId, int? excluirId,
-        CancellationToken cancellationToken = default) =>
+    public Task<bool> ExisteDuplicadaAsync(string titulo, int categoriaId, string edificio, string aula,
+        int? excluirId, CancellationToken cancellationToken = default) =>
         context.Incidencias.AnyAsync(i =>
-            i.DepartamentoId == departamentoId &&
+            i.CategoriaId == categoriaId &&
             i.Titulo == titulo &&
+            i.Edificio == edificio &&
+            i.Aula == aula &&
             (excluirId == null || i.Id != excluirId), cancellationToken);
 
     public async Task AgregarAsync(Incidencia incidencia, CancellationToken cancellationToken = default)

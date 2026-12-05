@@ -9,11 +9,11 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace Infrastructure.Persistence.Migrations
+namespace Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261107184204_SeedDepartamentos")]
-    partial class SeedDepartamentos
+    [Migration("20261205212151_InicialCreate")]
+    partial class InicialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -25,7 +25,7 @@ namespace Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Domain.Entities.Departamento", b =>
+            modelBuilder.Entity("Domain.Entities.CategoriaIncidencia", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -35,103 +35,51 @@ namespace Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Nombre")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Departamentos");
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("CategoriasIncidencia", (string)null);
 
                     b.HasData(
                         new
                         {
                             Id = 1,
-                            Nombre = "Atlántida"
+                            Nombre = "Eléctrica"
                         },
                         new
                         {
                             Id = 2,
-                            Nombre = "Choluteca"
+                            Nombre = "Aire acondicionado"
                         },
                         new
                         {
                             Id = 3,
-                            Nombre = "Colón"
+                            Nombre = "Red e Internet"
                         },
                         new
                         {
                             Id = 4,
-                            Nombre = "Comayagua"
+                            Nombre = "Equipo audiovisual"
                         },
                         new
                         {
                             Id = 5,
-                            Nombre = "Copán"
+                            Nombre = "Mobiliario"
                         },
                         new
                         {
                             Id = 6,
-                            Nombre = "Cortés"
+                            Nombre = "Limpieza"
                         },
                         new
                         {
                             Id = 7,
-                            Nombre = "El Paraíso"
-                        },
-                        new
-                        {
-                            Id = 8,
-                            Nombre = "Francisco Morazán"
-                        },
-                        new
-                        {
-                            Id = 9,
-                            Nombre = "Gracias a Dios"
-                        },
-                        new
-                        {
-                            Id = 10,
-                            Nombre = "Intibucá"
-                        },
-                        new
-                        {
-                            Id = 11,
-                            Nombre = "Islas de la Bahía"
-                        },
-                        new
-                        {
-                            Id = 12,
-                            Nombre = "La Paz"
-                        },
-                        new
-                        {
-                            Id = 13,
-                            Nombre = "Lempira"
-                        },
-                        new
-                        {
-                            Id = 14,
-                            Nombre = "Ocotepeque"
-                        },
-                        new
-                        {
-                            Id = 15,
-                            Nombre = "Olancho"
-                        },
-                        new
-                        {
-                            Id = 16,
-                            Nombre = "Santa Bárbara"
-                        },
-                        new
-                        {
-                            Id = 17,
-                            Nombre = "Valle"
-                        },
-                        new
-                        {
-                            Id = 18,
-                            Nombre = "Yoro"
+                            Nombre = "Seguridad"
                         });
                 });
 
@@ -143,7 +91,12 @@ namespace Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("DepartamentoId")
+                    b.Property<string>("Aula")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("CategoriaId")
                         .HasColumnType("int");
 
                     b.Property<string>("Descripcion")
@@ -151,38 +104,74 @@ namespace Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<string>("Edificio")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("Estado")
                         .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
 
                     b.Property<DateTime>("FechaReporte")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("FechaResolucion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FotoRuta")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Prioridad")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("ReportadoPor")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Titulo")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("VideoRuta")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DepartamentoId");
+                    b.HasIndex("CategoriaId");
 
-                    b.ToTable("Incidencias");
+                    b.HasIndex("Estado");
+
+                    b.HasIndex("FechaReporte")
+                        .IsDescending();
+
+                    b.HasIndex("Prioridad");
+
+                    b.ToTable("Incidencias", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Incidencias_Descripcion_Min10", "LEN([Descripcion]) >= 10");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Incidencia", b =>
                 {
-                    b.HasOne("Domain.Entities.Departamento", "Departamento")
+                    b.HasOne("Domain.Entities.CategoriaIncidencia", "Categoria")
                         .WithMany("Incidencias")
-                        .HasForeignKey("DepartamentoId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Departamento");
+                    b.Navigation("Categoria");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Departamento", b =>
+            modelBuilder.Entity("Domain.Entities.CategoriaIncidencia", b =>
                 {
                     b.Navigation("Incidencias");
                 });

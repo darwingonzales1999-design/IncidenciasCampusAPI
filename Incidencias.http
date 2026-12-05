@@ -1,5 +1,5 @@
 @host = http://localhost:5286
-@id = 5
+@id = 1
 
 # Para repetir las pruebas: cree un registro con la petición 4
 # y use el id que devuelva en la variable @id.

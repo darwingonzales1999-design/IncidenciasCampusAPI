@@ -56,9 +56,8 @@ public class IncidenciaMultimediaService
         var ext = tipo switch { "image/png" => ".png", "image/webp" => ".webp", _ => ".jpg" };
         var nueva = await _storage.GuardarAsync("imagenes", ext, new MemoryStream(bytes), ct);
 
-        var anterior = inc.ImagenRuta;
-        inc.ImagenRuta = nueva;
-        inc.ImagenContentType = tipo;
+        var anterior = inc.FotoRuta;
+        inc.FotoRuta = nueva;
         await _repo.ActualizarAsync(inc, ct);
         _storage.Eliminar(anterior);
         return ResultadoMultimedia.Ok;
@@ -85,18 +84,17 @@ public class IncidenciaMultimediaService
         var nueva = await _storage.GuardarAsync("videos", ".mp4", contenido, ct);
         var anterior = inc.VideoRuta;
         inc.VideoRuta = nueva;
-        inc.VideoContentType = "video/mp4";
         await _repo.ActualizarAsync(inc, ct);
         _storage.Eliminar(anterior);
         return ResultadoMultimedia.Ok;
     }
 
-    public async Task<(Stream Contenido, string ContentType)?> ObtenerImagenAsync(int id, CancellationToken ct)
+       public async Task<(Stream Contenido, string ContentType)?> ObtenerImagenAsync(int id, CancellationToken ct)
     {
         var inc = await _repo.ObtenerPorIdAsync(id, ct);
-        if (inc?.ImagenRuta is null) return null;
-        var s = _storage.Abrir(inc.ImagenRuta);
-        return s is null ? null : (s, inc.ImagenContentType ?? "application/octet-stream");
+        if (inc?.FotoRuta is null) return null;
+        var s = _storage.Abrir(inc.FotoRuta);
+        return s is null ? null : (s, TipoDeImagen(inc.FotoRuta));
     }
 
     public async Task<(Stream Contenido, string ContentType)?> ObtenerVideoAsync(int id, CancellationToken ct)
@@ -104,16 +102,15 @@ public class IncidenciaMultimediaService
         var inc = await _repo.ObtenerPorIdAsync(id, ct);
         if (inc?.VideoRuta is null) return null;
         var s = _storage.Abrir(inc.VideoRuta);
-        return s is null ? null : (s, inc.VideoContentType ?? "video/mp4");
+        return s is null ? null : (s, "video/mp4");
     }
 
     public async Task<bool> EliminarImagenAsync(int id, CancellationToken ct)
     {
         var inc = await _repo.ObtenerPorIdAsync(id, ct);
-        if (inc?.ImagenRuta is null) return false;
-        _storage.Eliminar(inc.ImagenRuta);
-        inc.ImagenRuta = null;
-        inc.ImagenContentType = null;
+        if (inc?.FotoRuta is null) return false;
+        _storage.Eliminar(inc.FotoRuta);
+        inc.FotoRuta = null;
         await _repo.ActualizarAsync(inc, ct);
         return true;
     }
@@ -125,11 +122,17 @@ public class IncidenciaMultimediaService
 
         var ruta = inc.VideoRuta;
         inc.VideoRuta = null;
-        inc.VideoContentType = null;
         await _repo.ActualizarAsync(inc, ct);
         _storage.Eliminar(ruta);
         return true;
     }
+
+    private static string TipoDeImagen(string ruta) => Path.GetExtension(ruta).ToLowerInvariant() switch
+    {
+        ".png" => "image/png",
+        ".webp" => "image/webp",
+        _ => "image/jpeg"
+    };
 
           private static string? DetectarImagen(byte[] b)
     {
