@@ -52,10 +52,20 @@ public class IncidenciaService(IIncidenciaRepository repo, IArchivoStorage stora
         return await ObtenerAsync(incidencia.Id, ct);
     }
 
-    public async Task ActualizarAsync(int id, ActualizarIncidenciaDto dto, CancellationToken ct = default)
+      public async Task ActualizarAsync(int id, ActualizarIncidenciaDto dto, CancellationToken ct = default)
     {
         var incidencia = await repo.ObtenerPorIdAsync(id, ct)
             ?? throw new NotFoundException($"No existe una incidencia con id {id}.");
+
+        // Una incidencia Resuelta ya no se puede modificar (409).
+        if (incidencia.Estado == EstadoIncidencia.Resuelta)
+            throw new ConflictException("Una incidencia resuelta no se puede editar.");
+
+        // Solo Abierta → EnProceso → Resuelta (400 en cualquier otro caso).
+        if (!EstadoIncidencia.TransicionPermitida(incidencia.Estado, dto.Estado))
+            throw new ValidacionException(
+                $"Transición no permitida: de {incidencia.Estado} a {dto.Estado}. " +
+                "Solo se permite Abierta → EnProceso → Resuelta.");
 
         await ValidarReglasAsync(dto, id, ct);
 
@@ -67,11 +77,9 @@ public class IncidenciaService(IIncidenciaRepository repo, IArchivoStorage stora
         incidencia.Prioridad = dto.Prioridad;
         incidencia.ReportadoPor = dto.ReportadoPor.Trim();
 
-        // FechaResolucion: se llena al pasar a Resuelta y se limpia si se vuelve a abrir.
-        if (dto.Estado == "Resuelta" && incidencia.Estado != "Resuelta")
+        // FechaResolucion se llena al pasar a Resuelta.
+        if (dto.Estado == EstadoIncidencia.Resuelta)
             incidencia.FechaResolucion = DateTime.UtcNow;
-        else if (dto.Estado != "Resuelta")
-            incidencia.FechaResolucion = null;
         incidencia.Estado = dto.Estado;
 
         await repo.ActualizarAsync(incidencia, ct);
@@ -81,6 +89,10 @@ public class IncidenciaService(IIncidenciaRepository repo, IArchivoStorage stora
     {
         var incidencia = await repo.ObtenerPorIdAsync(id, ct)
             ?? throw new NotFoundException($"No existe una incidencia con id {id}.");
+
+        // Una incidencia Resuelta no se puede eliminar (409).
+        if (incidencia.Estado == EstadoIncidencia.Resuelta)
+            throw new ConflictException("Una incidencia resuelta no se puede eliminar.");
 
         var fotoRuta = incidencia.FotoRuta;
         var videoRuta = incidencia.VideoRuta;
